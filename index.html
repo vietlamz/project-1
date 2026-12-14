@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="vi">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Mô phỏng trung tâm dịch vụ</title>
+        <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+        <style>
+            ::-webkit-scrollbar {
+                width: 6px;
+                height: 6px;
+            }
+
+            ::-webkit-scrollbar-track {
+                background: #1f2937;
+            }
+
+            ::-webkit-scrollbar-thumb {
+                background: #4b5563;
+                border-radius: 10px;
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                *,
+                *::before,
+                *::after {
+                    animation: none !important;
+                    transition: none !important;
+                }
+            }
+        </style>
+    </head>
+    <body class="bg-gray-900 font-sans text-sm text-gray-100 scheme-dark">
+        <div
+            class="min-h-screen md:grid md:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[350px_minmax(0,1fr)]"
+        >
+            <aside
+                class="flex flex-col gap-5 border-b border-gray-700 bg-gray-800 p-6 md:sticky md:top-0 md:h-screen md:overflow-auto md:border-r md:border-b-0"
+            >
+                <header>
+                    <h1 class="mb-2 text-2xl font-bold tracking-tight text-cyan-400">Project 1</h1>
+                    <p class="text-xs leading-relaxed text-gray-400">Mô phỏng trung tâm dịch vụ khách hàng.</p>
+                </header>
+                <section>
+                    <div class="mb-2.5 flex items-center justify-between text-[13px] font-semibold">
+                        <label for="test-input">Dữ liệu đầu vào</label>
+                    </div>
+                    <textarea
+                        id="test-input"
+                        spellcheck="false"
+                        aria-label="Nội dung dữ liệu có thể chỉnh sửa"
+                        placeholder="3 5&#10;2026-12-31 23:59:00 CALL 0901000001&#10;2027-01-01 00:02:00 END 0901000001"
+                        class="h-[210px] min-h-[220px] w-full resize-y rounded-lg border border-gray-600 bg-gray-900 p-3 font-mono text-xs leading-relaxed whitespace-pre text-gray-200 outline-none placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/10 md:h-[365px]"
+                    >
+# So dien thoai vien, suc chua hang cho
+3 2
+# YYYY-MM-DD HH:MM:SS LENH [so_dien_thoai / ma_DTV]
+2026-12-31 23:50:00 BUSY   3
+2026-12-31 23:51:00 CALL   0901000001
+2026-12-31 23:51:10 CALL   0901000002
+2026-12-31 23:52:00 CALL   0901000003
+2026-12-31 23:52:10 CALL   0901000004
+2026-12-31 23:52:20 CALL   0901000005
+2026-12-31 23:53:00 CANCEL 0901000004
+2026-12-31 23:54:00 END    0901000001
+2026-12-31 23:54:10 READY  3
+2026-12-31 23:55:00 CALL   0901000006
+2026-12-31 23:56:00 END    0901000002
+2026-12-31 23:57:00 END    0901000003
+2026-12-31 23:57:10 BUSY   2
+2026-12-31 23:57:20 READY  2
+2026-12-31 23:59:00 CALL   0901000007
+2026-12-31 23:59:30 END    0901000006
+2027-01-01 00:02:00 END    0901000007
+</textarea
+                    >
+                    <div class="mt-2.5 flex gap-2 [&>button]:flex-1">
+                        <button
+                            id="preview"
+                            class="cursor-pointer rounded-md px-3 py-2.5 text-xs font-semibold transition hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 bg-cyan-600 text-white"
+                        >
+                            Đọc dữ liệu</button>
+                    </div>
+                    <p id="input-message" role="alert" class="min-h-5 text-xs leading-relaxed"></p>
+                </section>
+                <section
+                    class="hidden border-t border-gray-700 pt-4 md:block [&_h3]:mb-2.5 [&_h3]:text-xs [&_h3]:text-slate-300 [&_dl]:grid [&_dl]:grid-cols-[85px_1fr] [&_dl]:gap-2 [&_dl]:text-[11px] [&_dl]:text-gray-400 [&_dt]:font-mono [&_dt]:text-cyan-300 [&_dd]:leading-relaxed"
+                >
+                    <p
+                        class="mb-3 text-xs leading-relaxed text-gray-400"
+                    >
+                        Dòng đầu: <code>số_ĐTV sức_chứa</code><br />Sau đó:
+                        <code>ngày giờ LỆNH tham_số</code>
+                    </p>
+                    <dl>
+                        <dt>CALL phone</dt>
+                        <dd>Cuộc gọi đến.</dd>
+                        <dt>END phone</dt>
+                        <dd>Kết thúc trả lời hoặc ngắt khi chờ.</dd>
+                        <dt>CANCEL phone</dt>
+                        <dd>Hủy cuộc gọi đang chờ.</dd>
+                        <dt>BUSY id</dt>
+                        <dd>Điện thoại viên rỗi ra khỏi hàng.</dd>
+                        <dt>READY id</dt>
+                        <dd>Điện thoại viên trở lại sẵn sàng.</dd>
+                        <dt>WAIT</dt>
+                        <dd>Tiến đến thời gian chỉ định.</dd>
+                    </dl>
+                    <p class="mt-2 text-[11px] text-gray-500">
+                        Ví dụ: END 0901000001<br />Ngày giờ: YYYY-MM-DD HH:MM:SS
+                    </p>
+                </section>
+            </aside>
+            <main class="mx-auto w-full min-w-0 max-w-[1700px] px-4 py-4 xl:px-6">
+                <div
+                    class="mb-3 flex items-start justify-between gap-4 md:items-center [&_h2]:mb-1 [&_h2]:text-lg [&_h2]:text-cyan-400"
+                >
+                    <div>
+                        <h2>Trạng thái mô phỏng</h2>
+                        <p id="run-label" class="text-xs leading-relaxed text-gray-400">
+                            Chưa nạp dữ liệu
+                        </p>
+                    </div>
+                    <div
+                        class="text-right [&_small]:mb-1.5 [&_small]:block [&_small]:text-[9px] [&_small]:tracking-widest [&_small]:text-gray-500 [&_strong]:font-mono [&_strong]:text-xs md:[&_strong]:text-sm"
+                    >
+                        <small>THỜI GIAN MÔ PHỎNG</small><strong id="time">—</strong>
+                    </div>
+                </div>
+                <div
+                    class="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-gray-700 bg-gray-800 p-3"
+                >
+                    <button
+                        id="start"
+                        class="cursor-pointer rounded-md px-3 py-2.5 text-xs font-semibold transition hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 bg-cyan-600 text-white"
+                    >
+                        Bắt đầu</button
+                    ><button
+                        id="pause"
+                        class="cursor-pointer rounded-md px-3 py-2.5 text-xs font-semibold transition hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 bg-yellow-500 text-gray-900"
+                        disabled
+                    >
+                        Tạm dừng</button
+                    ><button
+                        id="reset"
+                        class="cursor-pointer rounded-md px-3 py-2.5 text-xs font-semibold transition hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 bg-red-600 text-white"
+                        disabled
+                    >
+                        Đặt lại</button
+                    ><button
+                        id="back"
+                        class="cursor-pointer rounded-md px-3 py-2.5 text-xs font-semibold transition hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 border border-gray-700 bg-transparent text-gray-400"
+                        disabled
+                    >
+                        ←</button
+                    ><button
+                        id="next"
+                        class="cursor-pointer rounded-md px-3 py-2.5 text-xs font-semibold transition hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 border border-gray-700 bg-transparent text-gray-400"
+                        disabled
+                    >
+                        Bước →</button
+                    ><span id="step-count" class="min-w-[70px] font-mono text-[11px] text-gray-500"
+                        >0 / 0</span
+                    ><label
+                        class="mt-1 flex w-full items-center gap-2.5 text-[11px] text-gray-400 md:mt-0 md:ml-auto md:w-auto [&_input]:min-w-0 [&_input]:flex-1 [&_input]:accent-cyan-500 md:[&_input]:w-24"
+                        >Tốc độ<input
+                            id="speed"
+                            type="range"
+                            min="100"
+                            max="2000"
+                            step="100"
+                            value="1100"
+                            aria-label="Tốc độ phát mô phỏng"
+                    /></label>
+                </div>
+                <section id="current-state" aria-labelledby="current-state-title" class="mb-3 rounded-lg border border-gray-700 bg-gray-800 p-3">
+                    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <h3 id="current-state-title" class="text-sm font-semibold text-cyan-400">Trạng thái hiện tại</h3>
+                        <select id="event-select" aria-label="Chọn bước mô phỏng" class="min-w-0 flex-1 rounded-md border border-gray-700 bg-gray-900 px-2 py-1 font-mono text-[10px] text-gray-400 sm:max-w-[60%]" disabled>
+                            <option>Chưa có sự kiện</option>
+                        </select>
+                    </div>
+                    <div class="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                        <span id="event-type" class="text-base font-semibold text-cyan-300 sm:text-lg">Chưa có sự kiện</span>
+                        <span id="source-line" class="font-mono text-xs text-gray-400">—</span>
+                    </div>
+                    <div id="log" role="status" aria-live="polite" class="min-h-[36px] rounded-md border border-gray-700 bg-gray-900 px-3 py-2 font-mono text-xs leading-relaxed text-slate-300">
+                        Nhập dữ liệu bên trái, sau đó bấm Đọc dữ liệu.
+                    </div>
+                </section>
+                <section
+                    class="relative overflow-hidden rounded-xl border border-slate-700 bg-[radial-gradient(ellipse_at_50%_40%,#152239_0%,#111827_65%)]"
+                    id="scene"
+                >
+                    <div
+                        class="flex items-center justify-between gap-3 border-b border-slate-700 px-5 py-3 [&>strong]:text-xs [&>strong]:tracking-wide [&>span]:text-[10px] [&>span]:text-gray-500"
+                    >
+                        <strong>ĐIỀU PHỐI CUỘC GỌI</strong>
+                        <div class="hidden gap-3 text-[10px] text-gray-400 xl:flex">
+                            <span
+                                ><i class="mr-1 inline-block size-2 rounded-full bg-yellow-400"></i
+                                >Đang chờ</span
+                            ><span
+                                ><i class="mr-1 inline-block size-2 rounded-full bg-emerald-400"></i
+                                >Đang rỗi</span
+                            ><span
+                                ><i class="mr-1 inline-block size-2 rounded-full bg-cyan-400"></i
+                                >Đang trả lời</span
+                            >
+                        </div>
+                        <span id="capacity">FIFO</span>
+                    </div>
+                    <div class="grid divide-y divide-slate-700 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+<div class="min-w-0 p-3 lg:p-4">
+                        <div
+                            class="mb-2 flex items-center gap-2 text-xs font-semibold [&_small]:text-[10px] [&_small]:font-normal [&_small]:text-gray-500"
+                        >
+                            01 · Hàng đợi cuộc gọi <small class="hidden 2xl:inline">Khách đến trước được phục vụ trước</small
+                            ><span
+                                id="waiting-count"
+                                class="ml-auto rounded bg-slate-700/60 px-2 py-1 font-mono text-[10px] text-gray-400"
+                                >0</span
+                            >
+                        </div>
+                        <div
+                            class="flex min-h-[72px] items-center gap-2 overflow-x-auto rounded-lg border border-dashed border-gray-700 bg-gray-900/50 p-3"
+                            id="waiting"
+                        >
+                            <div class="flex items-center gap-2.5 text-xs text-slate-500">
+                                <span class="text-2xl font-light text-gray-700">∅</span>Hãy nạp dữ liệu
+                                để xem hàng đợi
+                            </div>
+                        </div>
+                        <div
+                            class="mt-2 flex justify-between text-[8px] tracking-widest text-gray-600"
+                        >
+                            <span>ĐẦU HÀNG</span><span>CUỐI HÀNG</span>
+                        </div>
+                    </div>
+                    <div class="min-w-0 p-3 lg:p-4">
+                        <div
+                            class="mb-2 flex items-center gap-2 text-xs font-semibold [&_small]:text-[10px] [&_small]:font-normal [&_small]:text-gray-500"
+                        >
+                            02 · Hàng đợi điện thoại viên rỗi<span
+                                id="idle-count"
+                                class="ml-auto rounded bg-slate-700/60 px-2 py-1 font-mono text-[10px] text-gray-400"
+                                >0</span
+                            >
+                        </div>
+                        <div
+                            class="flex min-h-[72px] items-center gap-2 overflow-x-auto rounded-lg border border-dashed border-gray-700 bg-gray-900/50 p-3"
+                            id="idle"
+                        >
+                            <div class="flex items-center gap-2.5 text-xs text-slate-500">
+                                <span class="text-2xl font-light text-gray-700">∅</span>Chưa có dữ
+                                liệu
+                            </div>
+                        </div>
+                        <div
+                            class="mt-2 flex justify-between text-[8px] tracking-widest text-gray-600"
+                        >
+                            <span>NHẬN CUỘC GỌI TIẾP THEO</span><span>VÀO HÀNG SAU CÙNG</span>
+                        </div>
+                    </div>
+                    </div>
+                    <div
+                        class="flex items-center justify-between border-t border-slate-700 px-4 py-3 text-xs font-semibold md:px-6 [&_small]:text-[10px] [&_small]:font-normal [&_small]:text-gray-500"
+                    >
+                        Điện thoại viên<small id="agent-count">Chưa khởi tạo</small>
+                    </div>
+                    <div
+                        class="grid grid-cols-[repeat(auto-fit,minmax(185px,1fr))] max-h-[260px] gap-3 overflow-y-auto px-4 pb-4 md:px-6"
+                        id="agents"
+                    ></div>
+                </section>
+                <div class="mt-4">
+                    <section
+                        class="min-w-0 rounded-lg border border-gray-700 bg-gray-800 p-5 [&_h3]:mb-4 [&_h3]:text-sm [&_h3]:text-cyan-400"
+                    >
+                        <div class="mb-3 flex items-center justify-between gap-4 [&_h3]:mb-0">
+                            <h3>Tổng giờ trả lời</h3>
+                            <select
+                                id="month"
+                                aria-label="Tháng thống kê"
+                                disabled
+                                class="rounded-md border border-gray-700 bg-gray-900 p-2 text-[10px] text-gray-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+                            >
+                                <option>—</option>
+                            </select>
+                        </div>
+                        <div class="overflow-auto">
+                            <table
+                                class="w-full border-collapse text-left text-[11px] whitespace-nowrap [&_th]:border-b [&_th]:border-gray-700 [&_th]:px-2 [&_th]:py-2.5 [&_th]:text-[9px] [&_th]:font-normal [&_th]:text-gray-500 [&_td]:border-b [&_td]:border-gray-700/30 [&_td]:px-2 [&_td]:py-3 [&_td]:font-mono [&_td]:text-gray-400 [&_td:last-child]:text-emerald-300"
+                            >
+                                <thead>
+                                    <tr>
+                                        <th>ĐIỆN THOẠI VIÊN</th>
+                                        <th>THỜI GIAN</th>
+                                        <th>SỐ GIỜ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="hours">
+                                    <tr>
+                                        <td
+                                            colspan="3"
+                                            class="p-6 text-center font-sans! text-gray-600!"
+                                        >
+                                            Chưa có dữ liệu
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div
+                            class="mt-4 flex gap-2 border-t border-gray-700 pt-3 [&_select]:min-w-0 [&_select]:flex-1 [&_button]:px-2.5 [&_button]:py-2 [&_button]:text-[10px]"
+                        >
+                            <select
+                                id="export-file"
+                                aria-label="Tệp lưu trữ để tải"
+                                disabled
+                                class="rounded-md border border-gray-700 bg-gray-900 p-2 text-[10px] text-gray-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+                            >
+                                <option>Chưa có tệp</option></select
+                            ><button
+                                id="download"
+                                class="cursor-pointer rounded-md px-3 py-2.5 text-xs font-semibold transition hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 border border-gray-700 bg-transparent text-gray-400"
+                                disabled
+                            >
+                                ↓ Tải TSV
+                            </button>
+                        </div>
+                    </section>
+                </div>
+                <details
+                    class="mt-4 rounded-lg border border-gray-700 bg-gray-800 [&_summary]:cursor-pointer [&_summary]:px-5 [&_summary]:py-4 [&_summary]:text-xs [&_summary]:font-semibold [&_summary]:text-gray-400"
+                >
+                    <summary>
+                        Thông tin cuộc gọi đã kết thúc <span id="history-count">(0)</span>
+                    </summary>
+                    <div class="max-h-[330px] overflow-auto px-3 pb-3">
+                        <table
+                            class="w-full border-collapse text-left text-[11px] whitespace-nowrap [&_th]:border-b [&_th]:border-gray-700 [&_th]:px-2 [&_th]:py-2.5 [&_th]:text-[9px] [&_th]:font-normal [&_th]:text-gray-500 [&_td]:border-b [&_td]:border-gray-700/30 [&_td]:px-2 [&_td]:py-3 [&_td]:font-mono [&_td]:text-gray-400 [&_td:last-child]:text-emerald-300"
+                        >
+                            <thead>
+                                <tr>
+                                    <th>SỐ ĐIỆN THOẠI</th>
+                                    <th>THỜI GIAN NHẬN</th>
+                                    <th>BẮT ĐẦU</th>
+                                    <th>KẾT THÚC</th>
+                                    <th>ĐTV</th>
+                                    <th>THỜI LƯỢNG</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history"></tbody>
+                        </table>
+                    </div>
+                </details>
+            </main>
+        </div>
+        <script src="algorithm.js"></script>
+        <script>
+            "use strict";
+            const $ = (id) => document.getElementById(id),
+                esc = (s) =>
+                    String(s).replace(
+                        /[&<>"']/g,
+                        (c) =>
+                            ({
+                                "&": "&amp;",
+                                "<": "&lt;",
+                                ">": "&gt;",
+                                '"': "&quot;",
+                                "'": "&#39;",
+                            })[c],
+                    );
+            const duration = (s) =>
+                [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60]
+                    .map((n) => String(n).padStart(2, "0"))
+                    .join(":");
+            const names = {
+                START: "Khởi tạo",
+                CALL: "Cuộc gọi đến",
+                END: "Kết thúc / Ngắt cuộc gọi",
+                CANCEL: "Hủy khi chờ",
+                BUSY: "Bận riêng",
+                READY: "Trở lại sẵn sàng",
+                WAIT: "Tiến thời gian",
+                DAY: "Chuyển ngày 00:00",
+                MONTH: "Tổng hợp tháng",
+            };
+            const messageClasses = "min-h-5 text-xs leading-relaxed";
+            const logClasses =
+                "min-h-[36px] rounded-md border bg-gray-900 px-3 py-2 font-mono text-xs leading-relaxed";
+            let frames = [],
+                position = 0,
+                timer = null,
+                playing = false,
+                dirty = true;
+            function controls() {
+                const loaded = frames.length && !dirty;
+                $("pause").disabled = !loaded;
+                $("reset").disabled = !loaded;
+                $("back").disabled = !loaded || position === 0;
+                $("next").disabled = !loaded || position === frames.length - 1;
+                $("event-select").disabled = !loaded;
+            }
+            function stop() {
+                clearTimeout(timer);
+                timer = null;
+                playing = false;
+                $("pause").textContent = "Tiếp tục";
+            }
+            function animateList(id, items, renderer, key) {
+                const el = $(id),
+                    before = new Map(
+                        [...el.querySelectorAll("[data-key]")].map((n) => [
+                            n.dataset.key,
+                            n.getBoundingClientRect(),
+                        ]),
+                    );
+                el.innerHTML = items.length
+                    ? items.map((item) => renderer(item)).join("")
+                    : '<div class="flex items-center gap-2.5 text-xs text-slate-500"><span class="text-2xl font-light text-gray-700">∅</span>Hàng đợi rỗng</div>';
+                if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+                el.querySelectorAll("[data-key]").forEach((node) => {
+                    const old = before.get(node.dataset.key),
+                        rect = node.getBoundingClientRect();
+                    node.animate(
+                        old
+                            ? [
+                                  {
+                                      transform: `translate(${old.left - rect.left}px,${old.top - rect.top}px)`,
+                                  },
+                                  { transform: "translate(0,0)" },
+                              ]
+                            : [
+                                  { opacity: 0, transform: "translateY(-12px) scale(.92)" },
+                                  { opacity: 1, transform: "translateY(0) scale(1)" },
+                              ],
+                        { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" },
+                    );
+                });
+            }
+            function showHours() {
+                if (!frames.length) return;
+                const s = frames[position],
+                    rows = s.totals[$("month").value] || [];
+                $("hours").innerHTML = rows
+                    .map(
+                        (seconds, i) =>
+                            `<tr>
+                                <td>ĐTV ${i + 1}</td>
+                                <td>${duration(seconds)}</td>
+                                <td>${(seconds / 3600).toFixed(4)}</td>
+                            </tr>`,
+                    )
+                    .join("");
+            }
+            function draw() {
+                const s = frames[position];
+                $("time").textContent = s.time;
+                $("step-count").textContent = `${position + 1} / ${frames.length}`;
+                $("run-label").textContent =
+                    `${s.agents.length} điện thoại viên · ${frames.filter((f) => f.event).length} sự kiện trong dữ liệu`;
+                $("capacity").textContent = `Sức chứa: ${s.capacity}`;
+                $("waiting-count").textContent = s.waiting.length;
+                $("idle-count").textContent = s.idle.length;
+                $("agent-count").textContent = `${s.agents.length} điện thoại viên`;
+                animateList(
+                    "waiting",
+                    s.waiting,
+                    (c) =>
+                        `<div class="
+                        relative min-w-[120px] shrink-0 rounded-lg border border-yellow-600/40 bg-yellow-900/15 px-3 py-2.5
+                        text-yellow-200 [&_strong]:block [&_strong]:font-mono [&_strong]:text-xs [&_small]:mt-1.5
+                        [&_small]:block [&_small]:text-[9px] [&_small]:text-yellow-200/50
+                    " data-key="${c.id}">
+                            <strong>${esc(c.phone)}</strong>
+                            <small>#${c.id} · Nhận ${Simulation.stamp(c.received).slice(11)}</small>
+                        </div>`,
+                );
+                animateList(
+                    "idle",
+                    s.idle,
+                    (id) => `<div class="
+                        flex shrink-0 items-center gap-2 rounded-lg border border-emerald-600/50 bg-emerald-900/20 px-4
+                        py-2.5 text-xs font-semibold text-emerald-300 [&_b]:grid [&_b]:size-6
+                        [&_b]:place-items-center [&_b]:rounded-full [&_b]:border [&_b]:border-emerald-500/40
+                        [&_b]:font-mono [&_b]:text-[11px]
+                    " data-key="${id}">
+                        <b>${id}</b>ĐTV ${id}
+                    </div>`,
+                );
+                animateList(
+                    "agents",
+                    s.agents,
+                    (a) =>
+                        `<article
+                            data-key="${a.id}"
+                            class="group rounded-lg border border-gray-700 bg-gray-800/40 p-3 transition-[border-color,box-shadow] duration-400 [&.answering]:border-cyan-500/50 [&.busy]:opacity-60 ${a.call ? "answering" : a.busy ? "busy" : ""}"
+                        >
+                            <div class="mb-2 flex items-center gap-2">
+                                <span class="
+                        grid size-8 shrink-0 place-items-center rounded-full border border-gray-600 bg-gray-800
+                        font-mono text-xs text-gray-400 group-[.answering]:border-cyan-400
+                        group-[.answering]:bg-cyan-800/20 group-[.answering]:text-cyan-300
+                    ">${String(a.id).padStart(2, "0")}</span>
+                                <div>
+                                    <div class="text-[11px] font-semibold">Điện thoại viên ${a.id}</div>
+                                    <div class="mt-1 text-[9px] text-gray-500">
+                                        ${a.call ? "Đang phục vụ khách" : "Mã ĐTV " + a.id}
+                                    </div>
+                                </div>
+                                <span class="
+                        ml-auto rounded bg-emerald-400/10 px-1.5 py-1 text-[8px] whitespace-nowrap text-emerald-300
+                        group-[.answering]:bg-cyan-400/10 group-[.answering]:text-cyan-300 group-[.busy]:bg-gray-700
+                        group-[.busy]:text-gray-400
+                    ">
+                                    ${a.call ? "Đang trả lời" : a.busy ? "Bận riêng" : "Sẵn sàng"}
+                                </span>
+                            </div>
+                            <div class="
+                        min-h-[44px] border-t border-gray-700/40 pt-2 font-mono text-xs leading-relaxed
+                        text-gray-300 [&_small]:block [&_small]:text-[9px] [&_small]:text-gray-500
+                    ">
+                                ${
+                                    a.call
+                                        ? `${esc(a.call.phone)}
+                                           <small>
+                                               Bắt đầu ${Simulation.stamp(a.call.start).slice(11)}
+                                               · ${duration(s.now - a.call.start)}
+                                           </small>`
+                                        : a.busy
+                                          ? "Đã ra khỏi hàng rỗi"
+                                          : "Chờ nhận cuộc gọi"
+                                }
+                            </div>
+                        </article>`,
+                );
+                const argument = s.event?.arg;
+                const eventDescriptions = {
+                    CALL: `${argument} gọi đến`,
+                    END: `${argument} kết thúc cuộc gọi`,
+                    CANCEL: `${argument} hủy cuộc gọi đang chờ`,
+                    BUSY: `Điện thoại viên ${argument} bận`,
+                    READY: `Điện thoại viên ${argument} trở lại sẵn sàng`,
+                    WAIT: "Chuyển đến mốc thời gian tiếp theo",
+                };
+                const description = eventDescriptions[s.type] || names[s.type];
+                $("event-type").textContent = s.ok
+                    ? description
+                    : `${description} — yêu cầu bị từ chối`;
+                $("source-line").textContent = s.event
+                    ? `Dòng ${s.event.line} · ${s.event.command} ${s.event.arg || ""}`
+                    : "Tự động";
+                $("log").textContent = s.message;
+                $("log").className =
+                    logClasses +
+                    " " +
+                    (!s.ok
+                        ? "border-red-500/30 text-red-300"
+                        : ["DAY", "MONTH"].includes(s.type)
+                          ? "border-violet-400/40 text-violet-300"
+                          : "border-gray-700 text-slate-300");
+                $("event-select").value = position;
+                const selected = $("month").value,
+                    months = Object.keys(s.totals);
+                $("month").innerHTML = months.map((m) => `<option>${m}</option>`).join("");
+                $("month").value = months.includes(selected) ? selected : months.at(-1);
+                $("month").disabled = false;
+                showHours();
+                const files = Simulation.files(s),
+                    prev = $("export-file").value;
+                $("export-file").innerHTML = Object.keys(files)
+                    .map((name) => `<option>${name}</option>`)
+                    .join("");
+                if (files[prev]) $("export-file").value = prev;
+                $("export-file").disabled = $("download").disabled = !Object.keys(files).length;
+                $("history-count").textContent = `(${s.finished.length})`;
+                $("history").innerHTML = s.finished.length
+                    ? s.finished
+                          .map(
+                              (c) =>
+                                  `<tr>
+                                      <td>${esc(c.phone)}</td>
+                                      <td>${Simulation.stamp(c.received)}</td>
+                                      <td>${Simulation.stamp(c.start)}</td>
+                                      <td>${Simulation.stamp(c.end)}</td>
+                                      <td>${c.agent}</td>
+                                      <td>${duration(c.end - c.start)}</td>
+                                  </tr>`,
+                          )
+                          .join("")
+                    : '<tr><td colspan="6" class="p-6 text-center font-sans! text-gray-600!">Chưa có cuộc gọi hoàn tất</td></tr>';
+                controls();
+            }
+            function preview() {
+                stop();
+                try {
+                    const result = Simulation.run($("test-input").value);
+                    frames = result;
+                    position = 0;
+                    dirty = false;
+                    $("event-select").innerHTML = frames
+                        .map(
+                            (f, i) =>
+                                `<option value="${i}">${i + 1}. ${f.time} · ${names[f.type]}${f.ok ? "" : " [Từ chối]"}</option>`,
+                        )
+                        .join("");
+                    $("input-message").textContent =
+                        `Đã đọc dữ liệu: ${frames.filter((f) => f.event).length} sự kiện, ${frames.length} bước.`;
+                    $("input-message").className = messageClasses + " text-emerald-300";
+                    draw();
+                    return true;
+                } catch (error) {
+                    dirty = true;
+                    $("input-message").textContent = error.message;
+                    $("input-message").className = messageClasses + " text-red-300";
+                    controls();
+                    return false;
+                }
+            }
+            function go(index) {
+                stop();
+                position = Math.max(0, Math.min(index, frames.length - 1));
+                draw();
+            }
+            function tick() {
+                if (!playing) return;
+                if (position === frames.length - 1) {
+                    stop();
+                    return;
+                }
+                timer = setTimeout(
+                    () => {
+                        position++;
+                        draw();
+                        tick();
+                    },
+                    2100 - Number($("speed").value),
+                );
+            }
+            function play() {
+                playing = true;
+                $("pause").textContent = "Tạm dừng";
+                tick();
+            }
+            function download(name, text) {
+                const a = document.createElement("a"),
+                    url = URL.createObjectURL(
+                        new Blob([text], { type: "text/plain;charset=utf-8" }),
+                    );
+                a.href = url;
+                a.download = name;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }
+            $("preview").onclick = preview;
+            $("start").onclick = () => {
+                if (!preview()) return;
+                play();
+            };
+            $("pause").onclick = () => {
+                if (playing) stop();
+                else {
+                    if (position === frames.length - 1) go(0);
+                    play();
+                }
+            };
+            $("next").onclick = () => go(position + 1);
+            $("back").onclick = () => go(position - 1);
+            $("reset").onclick = () => go(0);
+            $("event-select").onchange = (e) => go(Number(e.target.value));
+            $("month").onchange = showHours;
+            $("test-input").oninput = () => {
+                stop();
+                dirty = true;
+                $("input-message").textContent =
+                    "Dữ liệu đã thay đổi. Bấm Đọc dữ liệu hoặc Bắt đầu để áp dụng.";
+                $("input-message").className = messageClasses + " text-gray-400";
+                $("run-label").textContent = "Đang hiển thị dữ liệu cũ — cần đọc lại dữ liệu đã sửa";
+                controls();
+            };
+            $("download").onclick = () => {
+                const name = $("export-file").value;
+                download(name, Simulation.files(frames[position])[name]);
+            };
+            preview();
+        </script>
+    </body>
+</html>
